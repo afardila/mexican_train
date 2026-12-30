@@ -6,6 +6,7 @@
   var KEY = 'trenmx.partida.v1', KEY_H = 'trenmx.juegos.v1', KEY_T = 'trenmx.borrados.v1', KEY_D = 'trenmx.borrador.v1', KEY_F = 'trenmx.foto.v1';
   var DEFAULT_NAMES = ['Jugador 1', 'Jugador 2', 'Jugador 3', 'Jugador 4', 'Jugador 5'];
   var CAM_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8h3l1.6-2h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4"/></svg>';
+  var NOTA_VIVO = 'Estás viendo la partida en vivo. Se actualiza sola; solo quien la lleva puede anotar.';
   var CAM_OFF = 'La cámara no está permitida. Revisa el permiso de cámara del navegador, o sube una foto.';
   var PHOTO_PROMPT = 'La imagen muestra las fichas de dominó que le quedaron a un jugador al final de una ronda de tren mexicano (juego doble 12: cada mitad de una ficha va de 0 a 12 puntos). ' +
     'Cuenta los puntos de cada ficha visible boca arriba: son los puntos de sus dos mitades, y una mitad en blanco vale 0. ' +
@@ -188,6 +189,7 @@
     refs.entry.hidden = ro;
     refs['new-game'].hidden = ro;
     refs.end.hidden = ro;
+    refs['key-open'].hidden = !ro;
     refs.fix.hidden = ro;
     refs.prev.style.visibility = ro ? 'hidden' : '';
     refs.next.style.visibility = ro ? 'hidden' : '';
@@ -196,7 +198,7 @@
     if (ro) {
       ui.sel = state.cur;
       setSync('live');
-      setNote('Estás viendo la partida en vivo. Se actualiza sola; solo quien la lleva puede anotar.');
+      setNote(NOTA_VIVO);
     } else if (ui.noLive) {
       setNote('No hay conexión en vivo. Lo que ves se guarda solo en este dispositivo. Revisa tu conexión y vuelve a cargar la página.');
     } else setNote('');
@@ -217,11 +219,13 @@
   }
   function adopt(remote) {
     var rebuild = remote.names.length !== refs.inputs.length;
+    var seguia = ui.sel === state.cur && !ui.dirty, faltaba = !has(ui.sel);   // si iba en la ronda en juego, avanza con ella
     state = remote;
     persistLocal();
-    if (ui.readOnly || !ui.navigated) ui.sel = state.cur;
+    if (ui.readOnly || !ui.navigated || seguia) ui.sel = state.cur;
     if (rebuild) buildPlayers();
     if (!ui.dirty || rebuild) loadInputs();
+    else if (faltaba && has(ui.sel)) setMsg('La ' + label(ui.sel) + ' ya se anotó en otro celular. Si guardas, reemplazas esos puntos.', true);
     renderAll();
   }
   function findGame(id) { for (var i = 0; i < hist.length; i++) if (hist[i].id === id) return hist[i]; return null; }
@@ -301,7 +305,7 @@
           clearTimeout(wait);
           if (ui.readOnly) {
             setSync('live');
-            if (!remote) setNote('Todavía no hay una partida en vivo para mostrar.');
+            setNote(remote ? NOTA_VIVO : 'Todavía no hay una partida en vivo para mostrar.');
           } else if ((!remote || remote.t < state.t) && state.t > 0) writeDb();
           else setSync('synced');
         }
@@ -457,7 +461,7 @@
     ['sync', 'new-game', 'live-note', 'open-sheet', 'prev', 'next', 'deal-tile', 'cap-t', 'cap-s', 'rail', 'entry', 'entry-h', 'entry-rows', 'msg', 'save', 'clear',
      'standings', 'podium', 'banner', 'end', 'tab-tabla', 'tab-graf', 'pan-tabla', 'pan-graf', 'hist-help', 'hist-head', 'hist-body', 'hist-foot', 'hist', 'chart-main',
      'games', 'games-list', 'games-msg', 'sheet', 'sheet-names', 'add-player', 'close', 'new-sheet', 'new-text', 'new-save', 'new-discard', 'new-cancel',
-     'end-sheet', 'end-text', 'end-list', 'end-ok', 'end-cancel', 'photo-input', 'photo-cam', 'photo-sheet', 'photo-h', 'photo-take', 'photo-pick', 'photo-cancel', 'photo-err',
+     'end-sheet', 'end-text', 'end-list', 'end-ok', 'end-cancel', 'key-open', 'key-sheet', 'key-form', 'key-in', 'key-msg', 'key-ok', 'key-cancel', 'photo-input', 'photo-cam', 'photo-sheet', 'photo-h', 'photo-take', 'photo-pick', 'photo-cancel', 'photo-err',
      'camv', 'camv-t', 'camv-v', 'camv-x', 'camv-s', 'fix', 'fix-msg', 'fix-sheet', 'fix-rounds', 'fix-rows', 'fix-ok', 'fix-cancel', 'mic', 'dict', 'dict-s', 'dict-t', 'dict-l', 'dict-w', 'dict-v', 'dict-g', 'dict-x', 'dict-ok']
       .forEach(function (id) { refs[id] = $(id); });
 
@@ -491,6 +495,14 @@
     refs['add-player'].addEventListener('click', addPlayer);
 
     refs['new-game'].addEventListener('click', startNew);
+    refs['key-open'].addEventListener('click', function () {
+      refs['key-msg'].textContent = '';
+      refs['key-sheet'].hidden = false;
+      refs['key-in'].focus();
+    });
+    refs['key-cancel'].addEventListener('click', closeKey);
+    refs['key-sheet'].addEventListener('click', function (e) { if (e.target === refs['key-sheet']) closeKey(); });
+    refs['key-form'].addEventListener('submit', enterKey);
     refs['new-cancel'].addEventListener('click', closeNew);
     refs['new-sheet'].addEventListener('click', function (e) { if (e.target === refs['new-sheet']) closeNew(); });
     refs['new-save'].addEventListener('click', function () {
@@ -544,6 +556,7 @@
       if (e.key !== 'Escape') return;
       if (!refs.camv.hidden) closeCamera();
       else if (!refs['fix-sheet'].hidden) closeFix();
+      else if (!refs['key-sheet'].hidden) closeKey();
       else if (!refs.sheet.hidden) closeSheet();
       else if (!refs['photo-sheet'].hidden) closePhoto();
       else if (!refs['new-sheet'].hidden) closeNew();
@@ -690,6 +703,23 @@
     refs.msg.textContent = text;
     refs['fix-msg'].textContent = '';
     refs.msg.className = 'msg' + (bad ? ' bad' : '');
+  }
+  function closeKey() {
+    refs['key-sheet'].hidden = true;
+    refs['key-in'].value = '';
+    refs['key-open'].focus();
+  }
+  function enterKey(e) {
+    e.preventDefault();
+    var c = refs['key-in'].value.trim(), m = /clave=([^&\s]+)/.exec(c);      // también sirve pegar el enlace completo
+    if (m) c = decodeURIComponent(m[1]);
+    if (!c) { refs['key-msg'].textContent = 'Escribe la clave.'; return; }
+    refs['key-ok'].disabled = true;
+    refs['key-msg'].textContent = '';
+    window.entrarConClave(c).then(function (r) {
+      refs['key-ok'].disabled = false;
+      refs['key-msg'].textContent = r === 'mala' ? 'Esa clave no es correcta.' : r === 'red' ? 'No se pudo revisar. Mira tu conexión e intenta de nuevo.' : r === 'guardar' ? 'Este navegador no deja guardar la clave. Sal del modo privado.' : '';
+    });
   }
   function openSheet() {
     refs.sheet.hidden = false;

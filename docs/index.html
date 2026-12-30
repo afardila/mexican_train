@@ -28,6 +28,7 @@
     </div>
   </header>
   <p id="live-note" class="note" role="status" hidden></p>
+  <button id="key-open" class="btn sm" type="button" aria-haspopup="dialog" hidden>Quiero anotar</button>
 
   <section class="table" aria-label="Ronda actual">
     <div class="deal">
@@ -167,6 +168,22 @@
       <button id="fix-cancel" class="btn" type="button">Cancelar</button>
     </div>
   </div>
+</div>
+
+<div id="key-sheet" class="sheet" hidden>
+  <form id="key-form" class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="key-h">
+    <h2 id="key-h">Entrar para anotar</h2>
+    <p class="help">Escribe la clave de quien lleva los puntos. Queda guardada en este dispositivo.</p>
+    <div class="field">
+      <label for="key-in">Clave</label>
+      <input id="key-in" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go">
+    </div>
+    <p id="key-msg" class="msg bad" role="status"></p>
+    <div class="sheet-actions">
+      <button id="key-ok" class="btn primary" type="submit">Entrar</button>
+      <button id="key-cancel" class="btn" type="button">Cancelar</button>
+    </div>
+  </form>
 </div>
 
 <div id="new-sheet" class="sheet" hidden>

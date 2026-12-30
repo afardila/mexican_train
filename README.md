@@ -7,22 +7,18 @@ Marcador para partidas de tren mexicano (doble 12). Una persona anota y los dem�
 - Dictado de puntos por nombre
 - Corrección de puntajes e historial de partidas
 
-Funciona gratis con **GitHub Pages** (la página) y **Supabase** (la partida en vivo).
+Funciona gratis con **Vercel** (la página) y **Supabase** (la partida en vivo).
 
-## Publicarlo
+## Publicación
 
-En este repositorio: **Settings → Pages → Build and deployment**. En *Source* elige **Deploy from a branch**, luego la rama **main** y la carpeta **/docs**, y toca **Save**. En un par de minutos queda en `https://afardila.github.io/mexican_train/`.
+Está en **https://mexicantrain-docs.vercel.app/**. Vercel lee la carpeta `docs` de este repositorio y publica solo cada cambio que llega a `main`.
 
-El repositorio debe ser público para usar GitHub Pages gratis.
+## Mirar y anotar
 
-## Los dos enlaces
+- **Para mirar:** abre el enlace. No hace falta cuenta ni clave.
+- **Para anotar:** toca **Quiero anotar** y escribe la clave, o abre el enlace terminado en `#clave=TU_CLAVE`.
 
-| Enlace | Para quién | Qué permite |
-|---|---|---|
-| `https://afardila.github.io/mexican_train/` | Todos | Ver la partida en vivo |
-| El mismo, terminado en `#clave=TU_CLAVE` | Quien anota | Anotar, corregir y terminar partidas |
-
-El enlace con clave se abre una sola vez en cada dispositivo: la clave queda guardada ahí y desaparece de la dirección. No la escribas en ningún archivo del repositorio.
+La clave queda guardada en ese dispositivo. No la escribas en ningún archivo del repositorio.
 
 Para cambiar la clave, ejecuta esto en el **SQL Editor** de Supabase y abre el enlace con la clave nueva:
 
@@ -34,7 +30,7 @@ insert into privado.claves values (encode(sha256(convert_to('CLAVE_NUEVA', 'UTF8
 ## Estructura
 
 ```
-docs/                       la página (GitHub Pages exige este nombre de carpeta)
+docs/                       la página que publica Vercel
   index.html
   icono.svg
   css/estilos.css
@@ -67,4 +63,4 @@ npm test
 1. Crea un proyecto en Supabase y ejecuta `supabase/esquema.sql` en el **SQL Editor**.
 2. Registra tu clave con la última línea de ese archivo.
 3. Cambia la dirección y la llave en `docs/js/config.js`.
-4. Activa GitHub Pages.
+4. Importa el repositorio en Vercel y elige `docs` como **Root Directory**.

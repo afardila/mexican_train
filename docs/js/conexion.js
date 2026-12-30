@@ -17,6 +17,17 @@
     return r.error ? true : r.data === true;                // sin red: quien tiene clave sigue anotando y se sube al volver
   }, function () { return true; });
 
+  /* botón "Quiero anotar": revisa la clave y, si es correcta, la guarda y recarga */
+  window.entrarConClave = function (c) {
+    return Promise.resolve(sb.rpc('puede_anotar', { p_clave: c })).then(function (r) {
+      if (r.error) return 'red';
+      if (r.data !== true) return 'mala';
+      try { localStorage.setItem(KEY, c); } catch (e) { return 'guardar'; }
+      location.reload();
+      return 'ok';
+    }, function () { return 'red'; });
+  };
+
   /* ---- datos en vivo ---- */
   var store = null, docSubs = {}, colSubs = {}, warnT = null, canal = null, vivo = false, fallo = false, pidiendo = false;
   function meta() { return { fromCache: false }; }
