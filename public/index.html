@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Marcador de tren mexicano</title>
+<meta name="description" content="Sigue la partida de tren mexicano en vivo: posiciones, rondas y gráfica.">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="Tren mexicano en vivo">
+<meta property="og:description" content="Sigue la partida al momento: posiciones, rondas y gráfica.">
+<link rel="icon" href="/icono.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=Instrument+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/css/estilos.css">
+<script src="/js/ajuste.js"></script>
+</head>
+<body>
+<main class="app">
+  <header class="top">
+    <h1>Tren mexicano</h1>
+    <div class="top-r">
+      <span id="sync" class="sync" data-s="local" role="status">Guardado aquí</span>
+      <button id="new-game" class="btn sm" type="button">Nuevo juego</button>
+    </div>
+  </header>
+  <p id="live-note" class="note" role="status" hidden></p>
+
+  <section class="table" aria-label="Ronda actual">
+    <div class="deal">
+      <button id="prev" class="nav" type="button" aria-label="Ronda anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 5 8 12 15 19"/></svg></button>
+      <div id="deal-tile"></div>
+      <button id="next" class="nav" type="button" aria-label="Ronda siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 5 16 12 9 19"/></svg></button>
+    </div>
+    <div class="cap">
+      <div id="cap-t" class="cap-t"></div>
+      <div id="cap-s" class="cap-s"></div>
+    </div>
+    <div id="rail" class="rail" role="group" aria-label="Todas las rondas, del doble 12 al doble 0"></div>
+    <div class="legend" aria-hidden="true">
+      <span><i class="sw played"></i>Anotada</span>
+      <span><i class="sw"></i>Sin anotar</span>
+      <span><i class="sw cur"></i>En juego</span>
+    </div>
+  </section>
+
+  <section id="entry" class="block" aria-labelledby="entry-h">
+    <div class="hd">
+      <h2 id="entry-h"></h2>
+      <div class="hd-r">
+        <button id="mic" class="mic" type="button" aria-label="Dictar los puntos" title="Dictar los puntos" aria-expanded="false" aria-controls="dict"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M9 21h6"/></svg></button>
+        <button id="open-sheet" class="btn sm" type="button" aria-haspopup="dialog">Jugadores</button>
+      </div>
+    </div>
+    <p class="help">Escribe lo que suman las fichas de cada quien o díctalo con el micrófono<span class="h-foto">, o cuéntalo con la cámara</span>. Quien se pega deja 0. Nada se anota hasta que lo revises y toques el botón de anotar.</p>
+    <div id="dict" class="dict" hidden>
+      <div id="dict-s" class="dict-s" role="status"></div>
+      <div id="dict-v" class="lvl off" aria-hidden="true"></div>
+      <textarea id="dict-t" rows="1" tabindex="-1" autocomplete="off" aria-label="Lo que dictaste"></textarea>
+      <div id="dict-l" class="dict-l"></div>
+      <div id="dict-w" class="dict-l warn" role="status"></div>
+      <div id="dict-g" class="dict-g" role="group" aria-label="Elegir jugador" hidden></div>
+      <div class="dict-a">
+        <button id="dict-x" class="btn" type="button">Borrar dictado</button>
+        <button id="dict-ok" class="btn primary" type="button">Listo</button>
+      </div>
+    </div>
+    <div id="entry-rows" class="rows"></div>
+    <p id="msg" class="msg" role="status" aria-live="polite"></p>
+    <div class="actions">
+      <button id="save" class="btn primary" type="button"></button>
+      <button id="clear" class="btn danger" type="button" hidden>Borrar esta ronda</button>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="st-h">
+    <h2 id="st-h">Posiciones</h2>
+    <p class="help">Gana quien termine con menos puntos.</p>
+    <div id="banner" class="banner" hidden></div>
+    <div id="podium" class="podium" role="list" aria-label="Podio"></div>
+    <ol id="standings" class="list"></ol>
+  </section>
+
+  <section class="block" aria-labelledby="hi-h">
+    <div class="hd">
+      <h2 id="hi-h">Historial de rondas</h2>
+      <button id="fix" class="btn sm" type="button" aria-haspopup="dialog">Corregir</button>
+    </div>
+    <p id="fix-msg" class="msg" role="status" aria-live="polite"></p>
+    <div class="tabs" role="tablist" aria-label="Vista del historial">
+      <button id="tab-tabla" class="tab" role="tab" type="button" aria-selected="true" aria-controls="pan-tabla">Tabla</button>
+      <button id="tab-graf" class="tab" role="tab" type="button" aria-selected="false" aria-controls="pan-graf" tabindex="-1">Gráfica</button>
+    </div>
+    <div id="pan-tabla" class="panel" role="tabpanel" aria-labelledby="tab-tabla">
+      <p id="hist-help" class="help">Toca una ronda para anotarla o corregirla.</p>
+      <div class="hist-wrap">
+        <table id="hist" class="tbl">
+          <thead><tr id="hist-head"></tr></thead>
+          <tbody id="hist-body"></tbody>
+          <tfoot><tr id="hist-foot"></tr></tfoot>
+        </table>
+      </div>
+    </div>
+    <div id="pan-graf" class="panel" role="tabpanel" aria-labelledby="tab-graf" hidden>
+      <div id="chart-main"></div>
+    </div>
+    <button id="end" class="btn solid-danger" type="button">Terminar partida</button>
+  </section>
+
+  <section id="games" class="block" aria-labelledby="ga-h">
+    <h2 id="ga-h">Partidas anteriores</h2>
+    <p class="help">Cada partida que termines se guarda aquí con su fecha.</p>
+    <p id="games-msg" class="msg" role="status" aria-live="polite"></p>
+    <div id="games-list" class="games"></div>
+  </section>
+</main>
+
+<input id="photo-cam" type="file" accept="image/*" capture="environment" hidden>
+<input id="photo-input" type="file" accept="image/*" hidden>
+
+<div id="photo-sheet" class="sheet" hidden>
+  <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="photo-h">
+    <h2 id="photo-h"></h2>
+    <p class="help">Pon las fichas boca arriba, sin encimarlas y con buena luz.</p>
+    <p id="photo-err" class="note" role="status" hidden></p>
+    <div class="sheet-actions">
+      <button id="photo-take" class="btn primary" type="button">Usar la cámara</button>
+      <button id="photo-pick" class="btn" type="button">Subir una foto del dispositivo</button>
+      <button id="photo-cancel" class="btn" type="button">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div id="camv" class="camv" role="dialog" aria-modal="true" aria-labelledby="camv-t" hidden>
+  <div id="camv-t" class="camv-t"></div>
+  <video id="camv-v" autoplay playsinline muted></video>
+  <div class="camv-b">
+    <button id="camv-x" class="btn" type="button">Cancelar</button>
+    <button id="camv-s" class="shut" type="button" aria-label="Tomar la foto"></button>
+    <span></span>
+  </div>
+</div>
+
+<div id="sheet" class="sheet" hidden>
+  <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheet-h">
+    <h2 id="sheet-h">Jugadores</h2>
+    <p class="help">Entre 2 y 10 jugadores. Quitar a alguien borra sus puntos de esta partida. Quien entra a mitad de partida empieza con 0 en las rondas ya anotadas; corrígelo desde el historial de rondas.</p>
+    <div id="sheet-names" class="plist"></div>
+    <button id="add-player" class="btn" type="button">Agregar jugador</button>
+    <div class="sheet-actions">
+      <button id="close" class="btn primary" type="button">Listo</button>
+    </div>
+  </div>
+</div>
+
+<div id="fix-sheet" class="sheet" hidden>
+  <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="fix-h">
+    <h2 id="fix-h">Corregir puntajes</h2>
+    <p class="help">Elige la ronda y cambia los puntos que estén mal. La ronda en juego no se mueve.</p>
+    <div id="fix-rounds" class="fxr" role="group" aria-label="Rondas anotadas"></div>
+    <div id="fix-rows" class="rows"></div>
+    <div class="sheet-actions">
+      <button id="fix-ok" class="btn primary" type="button">Guardar corrección</button>
+      <button id="fix-cancel" class="btn" type="button">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div id="new-sheet" class="sheet" hidden>
+  <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="new-h">
+    <h2 id="new-h">Nuevo juego</h2>
+    <p id="new-text" class="help"></p>
+    <div class="sheet-actions">
+      <button id="new-save" class="btn primary" type="button">Guardar en el historial y empezar otro</button>
+      <button id="new-discard" class="btn danger" type="button">Descartar y empezar otro</button>
+      <button id="new-cancel" class="btn" type="button">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div id="end-sheet" class="sheet" hidden>
+  <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="end-h">
+    <h2 id="end-h">Terminar partida</h2>
+    <p id="end-text" class="help"></p>
+    <ol id="end-list" class="mini"></ol>
+    <div class="sheet-actions">
+      <button id="end-ok" class="btn primary" type="button">Guardar en el historial</button>
+      <button id="end-cancel" class="btn" type="button">Seguir jugando</button>
+    </div>
+  </div>
+</div>
+
+<script src="/js/conexion.js"></script>
+<script src="/js/dictado.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>

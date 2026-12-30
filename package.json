@@ -1,0 +1,14 @@
+{
+  "name": "tren-mexicano",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Marcador de tren mexicano con partida en vivo",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch --env-file-if-exists=.env server/index.js",
+    "test": "node --test",
+    "clave": "node -e \"console.log(require('crypto').randomBytes(15).toString('base64url'))\""
+  },
+  "engines": { "node": ">=22" }
+}
