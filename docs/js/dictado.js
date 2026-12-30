@@ -1,9 +1,9 @@
 /* Convierte lo dictado en puntos por jugador. No depende de la página, así se puede probar aparte.
-   leerDictado("Kathe 12, Sofi cero", ["Kathe", "Sofi"]) -> { vals: {0: 12, 1: 0}, lost: [], ... } */
+   leerDictado("Ana 12, Beto cero", ["Ana", "Beto"]) -> { vals: {0: 12, 1: 0}, lost: [], ... } */
 (function (root) {
   'use strict';
 
-  /* dictado: "Kathe 12, Sofi cero, Fabián veinticinco" */
+  /* ejemplo: "Ana 12, Beto cero, Lina veinticinco" */
   var NUM = { cero: 0, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, trece: 13, catorce: 14, quince: 15,
     dieciseis: 16, diecisiete: 17, dieciocho: 18, diecinueve: 19, veinte: 20, veintiun: 21, veintiuno: 21, veintidos: 22, veintitres: 23, veinticuatro: 24, veinticinco: 25, veintiseis: 26, veintisiete: 27, veintiocho: 28, veintinueve: 29,
     treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60, setenta: 70, ochenta: 80, noventa: 90,
@@ -98,7 +98,7 @@
       else { if (ZERO[w[i]]) ev.push({ k: 'num', v: 0, z: true }); else if (REST[w[i]]) ev.push({ k: 'rest' }); else if (FIX[w[i]]) ev.push({ k: 'fix' }); i++; }
     }
     var core = ev.filter(function (e) { return e.k === 'name' || e.k === 'num'; }), cur = [], open = false, fix = false;
-    if (core.length > 1 && core[0].k === 'num' && core[core.length - 1].k === 'name') {      // "12 Kathe, 0 Sofi"
+    if (core.length > 1 && core[0].k === 'num' && core[core.length - 1].k === 'name') {      // "12 Ana, 0 Beto"
       var pend = null;
       core.forEach(function (e) { if (e.k === 'num') { if (pend !== null) lost.push(pend); pend = e.v; } else if (pend !== null) { vals[e.p] = pend; pend = null; } });
       if (pend !== null) lost.push(pend);

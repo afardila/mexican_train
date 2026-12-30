@@ -1,4 +1,4 @@
-/* Conecta el marcador con el servidor: datos en vivo, permiso para anotar, dictado del navegador y foto. */
+/* Conecta el marcador con Supabase: datos en vivo, permiso para anotar y dictado del navegador. */
 (function () {
   'use strict';
   var KEY = 'trenmx.clave', clave = '';
@@ -9,15 +9,16 @@
   } catch (e) { if (m) clave = decodeURIComponent(m[1]); }
 
   addEventListener('hashchange', function () { if (/[#&]clave=/.test(location.hash)) location.reload(); });
-  var permiso = !clave ? fetchPermiso().then(function (r) { return { anotar: false, fotos: r.fotos }; }) : fetchPermiso();
-  function fetchPermiso() {
-    return fetch('/api/permiso', { headers: clave ? { 'x-clave': clave } : {}, cache: 'no-store' }).then(function (r) { return r.json(); })
-      .catch(function () { return { anotar: !!clave, fotos: false }; });       // sin red: quien tiene clave sigue anotando y se sube al volver
-  }
-  permiso.then(function (r) { document.documentElement.classList.toggle('sinfoto', !r.fotos); });
+  /* config.js trae la dirección y la llave pública de Supabase; esa llave solo permite leer */
+  var sb = window.supabase.createClient(window.TREN.url, window.TREN.llave, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+  document.documentElement.classList.add('sinfoto');       // leer fotos necesita una clave de pago
+
+  var permiso = !clave ? Promise.resolve(false) : Promise.resolve(sb.rpc('puede_anotar', { p_clave: clave })).then(function (r) {
+    return r.error ? true : r.data === true;                // sin red: quien tiene clave sigue anotando y se sube al volver
+  }, function () { return true; });
 
   /* ---- datos en vivo ---- */
-  var store = null, docSubs = {}, colSubs = {}, es = null, last = 0, warnT = null;
+  var store = null, docSubs = {}, colSubs = {}, warnT = null, canal = null, vivo = false, fallo = false, pidiendo = false;
   function meta() { return { fromCache: false }; }
   function docSnap(p) { return { exists: !!store[p], data: function () { return store[p]; }, metadata: meta() }; }
   function colSnap(c) {
@@ -34,29 +35,55 @@
       n.hidden = false;
     }, 3000);
   }
-  function connect() {
-    if (es) es.close();
-    es = new EventSource('/api/live');
-    last = Date.now();
-    es.addEventListener('all', function (e) { last = Date.now(); online(true); store = JSON.parse(e.data); Object.keys(docSubs).forEach(emitDoc); Object.keys(colSubs).forEach(emitCol); });
-    es.addEventListener('doc', function (e) {
-      last = Date.now();
-      var d = JSON.parse(e.data);
-      if (!store) return;
-      if (d.data) store[d.path] = d.data; else delete store[d.path];
-      emitDoc(d.path); emitCol(d.path.split('/')[0]);
+  function orden(o) { return JSON.stringify(Object.keys(o).sort().map(function (k) { return [k, o[k].json]; })); }
+  /* trae todo; avisa a la página solo si algo cambió o si se venía de un fallo */
+  function cargar() {
+    if (pidiendo) return;
+    pidiendo = true;
+    Promise.resolve(sb.from('documentos').select('ruta,data').retry(false)).catch(function (e) { return { error: e }; }).then(function (r) {
+      pidiendo = false;
+      if (r.error) { fallo = true; online(false); return; }
+      var nuevo = {};
+      r.data.forEach(function (d) { nuevo[d.ruta] = d.data; });
+      var igual = store && !fallo && orden(nuevo) === orden(store);
+      store = nuevo; fallo = false;
+      online(true);
+      if (!igual) { Object.keys(docSubs).forEach(emitDoc); Object.keys(colSubs).forEach(emitCol); }
     });
-    es.addEventListener('ping', function () { last = Date.now(); online(true); });
-    es.onerror = function () { online(false); };
   }
-  connect();
-  setInterval(function () { if (!document.hidden && (es.readyState === 2 || Date.now() - last > 45000)) { online(false); connect(); } }, 5000);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - last > 21000) connect(); });
-  addEventListener('online', connect);
+  function escuchar() {
+    if (canal) sb.removeChannel(canal);
+    vivo = false;
+    var este = canal = sb.channel('partida-' + Date.now()).on('postgres_changes', { event: '*', schema: 'public', table: 'documentos' }, function (m) {
+      if (!store) return;
+      var fila = m.eventType === 'DELETE' ? m.old : m.new;
+      if (!fila || !fila.ruta || (m.eventType !== 'DELETE' && !fila.data)) return cargar();
+      if (m.eventType === 'DELETE') delete store[fila.ruta]; else store[fila.ruta] = fila.data;
+      online(true);
+      emitDoc(fila.ruta); emitCol(fila.ruta.split('/')[0]);
+    }).subscribe(function (estado) {
+      if (canal !== este) return;
+      vivo = estado === 'SUBSCRIBED';
+      cargar();                                             // al conectar, por si algo cambió; al caerse, para saber si hay red
+    });
+  }
+  cargar();
+  escuchar();
+  var vuelta = 0;
+  setInterval(function () {                                 // respaldo: si el canal en vivo falla, pregunta cada 5 segundos
+    if (document.hidden) return;
+    vuelta++;
+    if (!vivo || fallo || vuelta % 12 === 0) cargar();
+    if (!vivo && vuelta % 6 === 0) escuchar();
+  }, 5000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { cargar(); if (!vivo) escuchar(); } });
+  addEventListener('online', function () { cargar(); escuchar(); });
 
-  function write(method, p, d) {
-    return fetch('/api/doc/' + p, { method: method, headers: { 'x-clave': clave, 'content-type': 'application/json' }, body: d ? JSON.stringify(d) : undefined })
-      .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); });
+  function escribir(fn, args) {
+    args.p_clave = clave;
+    return Promise.resolve(sb.rpc(fn, args)).then(function (r) {
+      if (r.error || r.data !== 'ok') throw new Error(r.error ? r.error.message : r.data);
+    }).catch(function (e) { fallo = true; setTimeout(cargar, 3000); throw e; });
   }
   function sub(map, k, f, snap) {
     (map[k] = map[k] || []).push(f);
@@ -65,7 +92,11 @@
   }
   var db = {
     doc: function (p) {
-      return { set: function (d) { return write('PUT', p, d); }, delete: function () { return write('DELETE', p); }, onSnapshot: function (f) { return sub(docSubs, p, f, docSnap); } };
+      return {
+        set: function (d) { return escribir('anotar', { p_ruta: p, p_data: d }); },
+        delete: function () { return escribir('borrar', { p_ruta: p }); },
+        onSnapshot: function (f) { return sub(docSubs, p, f, docSnap); }
+      };
     },
     collection: function (c) { return { onSnapshot: function (f) { return sub(colSubs, c, f, colSnap); } }; }
   };
@@ -124,23 +155,12 @@
     return ns;
   }
 
-  /* ---- foto ---- */
-  var sample = {
-    limits: function () { return Promise.resolve({ images: { maxInputBytes: 4800000, mediaTypes: ['image/jpeg', 'image/png', 'image/webp'] } }); },
-    json: function (_, o) {
-      return fetch('/api/fichas?t=' + (o.modelTier || 'default'), { method: 'POST', signal: o.signal, headers: { 'x-clave': clave, 'content-type': o.images[0].type }, body: o.images[0] }).then(function (r) {
-        if (!r.ok) throw { code: r.status === 429 ? 'rate_limited' : r.status === 422 ? 'invalid_json' : r.status === 413 || r.status === 415 ? 'image_rejected' : 'upstream_error' };
-        return r.json();
-      });
-    }
-  };
-
+  /* app.js pide sus servicios por aquí */
   window.claude = {
     use: function (n) {
       if (n === 'db') return Promise.resolve(db);
-      if (n === 'user') return Promise.resolve({ can: function () { return permiso.then(function (r) { return !!r.anotar; }); } });
+      if (n === 'user') return Promise.resolve({ can: function () { return permiso; } });
       if (n === 'dictation') return Promise.resolve(SR ? makeDictation() : null);
-      if (n === 'sample') return permiso.then(function (r) { return r.fotos ? sample : null; });
       return Promise.resolve(null);
     }
   };

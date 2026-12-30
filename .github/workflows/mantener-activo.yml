@@ -1,0 +1,20 @@
+# Supabase pausa los proyectos gratuitos sin uso durante una semana.
+# Esto hace una consulta cada 6 horas para que el marcador siga disponible.
+name: Mantener activo
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  consultar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          url=$(grep -oE "https://[a-z0-9]+\.supabase\.co" docs/js/config.js)
+          llave=$(grep -oE "sb_publishable_[A-Za-z0-9_-]+" docs/js/config.js)
+          curl -fsS --retry 3 -H "apikey: $llave" "$url/rest/v1/documentos?select=ruta&limit=1" > /dev/null
+          echo "Activo"

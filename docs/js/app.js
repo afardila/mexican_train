@@ -4,7 +4,7 @@
 
   var ROUNDS = 13, MIN_P = 2, MAX_P = 10, NAME_MAX = 14, SERIES = 10;
   var KEY = 'trenmx.partida.v1', KEY_H = 'trenmx.juegos.v1', KEY_T = 'trenmx.borrados.v1', KEY_D = 'trenmx.borrador.v1', KEY_F = 'trenmx.foto.v1';
-  var DEFAULT_NAMES = ['Kathe', 'Sofi', 'Fabián', 'Samy', 'Pipe'];
+  var DEFAULT_NAMES = ['Jugador 1', 'Jugador 2', 'Jugador 3', 'Jugador 4', 'Jugador 5'];
   var CAM_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8h3l1.6-2h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4"/></svg>';
   var CAM_OFF = 'La cámara no está permitida. Revisa el permiso de cámara del navegador, o sube una foto.';
   var PHOTO_PROMPT = 'La imagen muestra las fichas de dominó que le quedaron a un jugador al final de una ronda de tren mexicano (juego doble 12: cada mitad de una ficha va de 0 a 12 puntos). ' +
@@ -108,10 +108,10 @@
     return (st.winners.length > 1 ? 'Empatan ' : 'Gana ') + st.winners.join(' y ') + ' con ' + pts(st.min);
   }
 
-  var state = freshState(3);               // la partida arranca en la 9-9
+  var state = freshState(0);
   var hist = [];                           // partidas terminadas
   var tomb = {};                           // partidas eliminadas que aún pueden estar en la base de datos
-  var ui = { sel: 3, dirty: false, navigated: false, shown: -1, dbOk: false, gamesOk: false, db: null, ref: null, timer: null,
+  var ui = { sel: 0, dirty: false, navigated: false, shown: -1, dbOk: false, gamesOk: false, db: null, ref: null, timer: null,
              readOnly: false, noLive: false, tab: 0, cs: { sel: -1, hl: -1 },
              pendingRemove: -1, pendingDel: '', delTimer: null, open: {}, discardAsk: false,
              photoFor: -1, photo: { p: -1, ctl: null }, sampleP: null,
@@ -198,7 +198,7 @@
       setSync('live');
       setNote('Estás viendo la partida en vivo. Se actualiza sola; solo quien la lleva puede anotar.');
     } else if (ui.noLive) {
-      setNote('No hay conexión en vivo. Lo que ves se guarda solo en este dispositivo. Entra con tu cuenta de Claude para ver y compartir la partida al momento.');
+      setNote('No hay conexión en vivo. Lo que ves se guarda solo en este dispositivo. Revisa tu conexión y vuelve a cargar la página.');
     } else setNote('');
     renderAll();
     renderGames();
@@ -248,6 +248,11 @@
     });
     if (!cache) {
       ui.gamesOk = true;
+      if (ui.readOnly) {                         // quien mira ve exactamente lo que hay: si se eliminó una partida, desaparece
+        var antes = hist.length;
+        hist = hist.filter(function (g) { return remote[g.id]; });
+        if (hist.length !== antes) changed = true;
+      }
       if (!ui.readOnly) {
         Object.keys(tomb).forEach(function (id) {
           if (remote[id]) removeRemote(id); else { delete tomb[id]; persistTomb(); }

@@ -6,73 +6,65 @@ Marcador para partidas de tren mexicano (doble 12). Una persona anota y los dem�
 - Podio, posiciones, historial de rondas y gráfica
 - Dictado de puntos por nombre
 - Corrección de puntajes e historial de partidas
-- Conteo de fichas desde una foto (opcional, de pago)
 
-## Publicarlo en Railway
+Funciona gratis con **GitHub Pages** (la página) y **Supabase** (la partida en vivo).
 
-1. **Sube este repositorio a GitHub.** Puede ser privado.
-2. En [railway.com](https://railway.com) crea un proyecto y elige **Deploy from GitHub repo**. Si no aparece el repositorio, dale acceso a Railway desde esa misma pantalla.
-3. En el servicio, abre **Variables** y agrega `CLAVE_ANOTAR` con una clave de 12 caracteres o más. Usa solo letras, números, `-` y `_`.
-4. Agrega un **volumen** al servicio, montado en `/data`. Sin volumen, las partidas se borran en cada despliegue.
-5. En **Settings → Networking**, toca **Generate Domain**.
+## Publicarlo
 
-Railway reconoce el proyecto solo; no hay que configurar el arranque.
+En este repositorio: **Settings → Pages → Build and deployment**. En *Source* elige **Deploy from a branch**, luego la rama **main** y la carpeta **/docs**, y toca **Save**. En un par de minutos queda en `https://afardila.github.io/mexican_train/`.
+
+El repositorio debe ser público para usar GitHub Pages gratis.
 
 ## Los dos enlaces
 
 | Enlace | Para quién | Qué permite |
 |---|---|---|
-| `https://TU-DOMINIO/` | Todos | Ver la partida en vivo |
-| `https://TU-DOMINIO/#clave=TU_CLAVE` | Quien anota | Anotar, corregir y terminar partidas |
+| `https://afardila.github.io/mexican_train/` | Todos | Ver la partida en vivo |
+| El mismo, terminado en `#clave=TU_CLAVE` | Quien anota | Anotar, corregir y terminar partidas |
 
-El enlace con clave se abre una sola vez en cada dispositivo: la clave queda guardada ahí y desaparece de la dirección. No lo compartas en el grupo. Si se filtra, cambia `CLAVE_ANOTAR` y vuelve a abrir el enlace con la clave nueva.
+El enlace con clave se abre una sola vez en cada dispositivo: la clave queda guardada ahí y desaparece de la dirección. No la escribas en ningún archivo del repositorio.
 
-## Usarlo en tu computador
+Para cambiar la clave, ejecuta esto en el **SQL Editor** de Supabase y abre el enlace con la clave nueva:
 
-Necesitas Node 22 o más nuevo. No hay nada que instalar.
-
-```bash
-cp .env.example .env   # escribe tu CLAVE_ANOTAR
-npm run dev            # http://localhost:3000
-npm test
+```sql
+delete from privado.claves;
+insert into privado.claves values (encode(sha256(convert_to('CLAVE_NUEVA', 'UTF8')), 'hex'));
 ```
-
-## Variables
-
-| Variable | Obligatoria | Uso |
-|---|---|---|
-| `CLAVE_ANOTAR` | Sí | Clave para anotar. Genera una con `npm run clave`. |
-| `DATA_DIR` | No | Carpeta de datos. En Railway se usa la del volumen. |
-| `SEED_JSON` | No | Partidas iniciales. Solo se usa si no hay nada guardado. |
-| `ANTHROPIC_API_KEY` | No | Activa la foto de fichas. Se cobra por uso. |
-| `PORT` | No | Puerto. Railway lo asigna solo. |
 
 ## Estructura
 
 ```
-server/
-  index.js        rutas y permisos
-  config.js       variables de entorno
-  datos.js        guarda las partidas en un archivo
-  envivo.js       transmite los cambios a quienes miran
-  estaticos.js    entrega public/ con cabeceras de seguridad
-  fichas.js       lee las fichas de una foto
-public/
+docs/                       la página (GitHub Pages exige este nombre de carpeta)
   index.html
   icono.svg
   css/estilos.css
-  js/ajuste.js    adapta el tamaño en celulares y tabletas
-  js/conexion.js  datos en vivo, permiso, dictado del navegador y foto
-  js/dictado.js   convierte lo dictado en puntos por jugador
-  js/app.js       pantalla y reglas del marcador
-test/
-  dictado.test.js
-  servidor.test.js
-railway.json      arranque y verificación de salud
+  js/config.js              dirección y llave pública de Supabase
+  js/conexion.js            datos en vivo, permiso para anotar y dictado del navegador
+  js/dictado.js             convierte lo dictado en puntos por jugador
+  js/ajuste.js              adapta el tamaño en celulares y tabletas
+  js/app.js                 pantalla y reglas del marcador
+  js/externo/supabase.js    librería oficial de Supabase (2.121.0, licencia MIT)
+supabase/esquema.sql        tablas, permisos y funciones de la base de datos
+test/dictado.test.js        pruebas del dictado
+.github/workflows/          consulta periódica para que Supabase no se pause
 ```
 
 ## Cómo funciona
 
-`app.js` guarda la partida con `PUT /api/doc/partida/actual`. El servidor revisa la clave, escribe el archivo y envía el cambio por `/api/live` a todas las páginas abiertas. Si se cae la conexión, lo anotado queda en el dispositivo y se sube al volver.
+Cualquiera puede leer la tabla `documentos`, pero nadie puede escribir en ella directamente. Para anotar, la página llama a la función `anotar`, que revisa la clave dentro de la base de datos. Cada cambio se envía al momento a las páginas abiertas. Si el canal en vivo falla, la página consulta cada 5 segundos. Si se cae la conexión, lo anotado queda en el dispositivo y se sube al volver.
 
-Está pensado para **una sola instancia**: no aumentes las réplicas, porque los datos viven en un archivo.
+La llave `sb_publishable_…` de `config.js` es pública por diseño y solo permite leer.
+
+## Usarlo en tu computador
+
+```bash
+npm run dev    # http://localhost:3000
+npm test
+```
+
+## Montarlo en otra cuenta
+
+1. Crea un proyecto en Supabase y ejecuta `supabase/esquema.sql` en el **SQL Editor**.
+2. Registra tu clave con la última línea de ese archivo.
+3. Cambia la dirección y la llave en `docs/js/config.js`.
+4. Activa GitHub Pages.
