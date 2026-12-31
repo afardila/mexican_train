@@ -20,7 +20,7 @@ Cada mesa juega en su propia sesión, y puede haber muchas al mismo tiempo.
 
 - **Nueva sesión:** pones un nombre y una clave. Quien la crea ya puede anotar.
 - **Unirse a una sesión:** con el nombre se mira en vivo; con el nombre y la clave también se anota.
-- **Eliminar:** con la caneca de la pantalla inicial o el botón debajo de «Terminar partida». Pide la clave y borra la sesión para todos.
+- **Eliminar:** con la caneca de la pantalla inicial o el botón al final de «Partidas anteriores». Pide la clave y borra la sesión para todos.
 - **Compartir:** el enlace `…/#sesion=NOMBRE` abre la sesión directo, solo para mirar.
 
 La clave se guarda cifrada y no se puede recuperar. Para cambiarla, ejecuta esto en el **SQL Editor** de Supabase:

@@ -256,6 +256,7 @@ button { cursor: pointer; }
 .recr { display: grid; grid-template-columns: minmax(0, 1fr) 56px; gap: 8px; }
 .caneca { display: grid; place-items: center; min-height: 56px; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; color: var(--danger); }
 .caneca svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#ses-del { margin-top: 14px; }
 .ro #ses-del { display: none; }
 #borrar .help b { color: var(--ink); }
 .ses { display: flex; align-items: center; gap: 8px; margin-top: -10px; }
