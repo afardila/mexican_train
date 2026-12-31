@@ -11,7 +11,6 @@
   addEventListener('hashchange', function () { if (/[#&]clave=/.test(location.hash)) location.reload(); });
   /* config.js trae la dirección y la llave pública de Supabase; esa llave solo permite leer */
   var sb = window.supabase.createClient(window.TREN.url, window.TREN.llave, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
-  document.documentElement.classList.add('sinfoto');       // leer fotos necesita una clave de pago
 
   var permiso = !clave ? Promise.resolve(false) : Promise.resolve(sb.rpc('puede_anotar', { p_clave: clave })).then(function (r) {
     return r.error ? true : r.data === true;                // sin red: quien tiene clave sigue anotando y se sube al volver

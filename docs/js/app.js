@@ -8,10 +8,6 @@
   var CAM_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8h3l1.6-2h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4"/></svg>';
   var NOTA_VIVO = 'Estás viendo la partida en vivo. Se actualiza sola; solo quien la lleva puede anotar.';
   var CAM_OFF = 'La cámara no está permitida. Revisa el permiso de cámara del navegador, o sube una foto.';
-  var PHOTO_PROMPT = 'La imagen muestra las fichas de dominó que le quedaron a un jugador al final de una ronda de tren mexicano (juego doble 12: cada mitad de una ficha va de 0 a 12 puntos). ' +
-    'Cuenta los puntos de cada ficha visible boca arriba: son los puntos de sus dos mitades, y una mitad en blanco vale 0. ' +
-    'Ignora las fichas boca abajo, cortadas o que no se puedan leer, y menciónalo en "nota". Cuenta con cuidado, ficha por ficha. ' +
-    'Responde solo con JSON: {"fichas":[[a,b],...],"nota":"texto breve o vacío"}. Ejemplo: {"fichas":[[6,4],[12,0]],"nota":""}. No sumes: el total lo calcula la página.';
 
   function pips(i) { return 12 - i; }
   function label(i) { return pips(i) + '-' + pips(i); }
@@ -115,7 +111,7 @@
   var ui = { sel: 0, dirty: false, navigated: false, shown: -1, dbOk: false, gamesOk: false, db: null, ref: null, timer: null,
              readOnly: false, noLive: false, tab: 0, cs: { sel: -1, hl: -1 },
              pendingRemove: -1, pendingDel: '', delTimer: null, open: {}, discardAsk: false,
-             photoFor: -1, photo: { p: -1, ctl: null }, sampleP: null,
+             photoFor: -1, photo: { p: -1, ctl: null },
              camOff: false, stream: null, camReq: 0, dns: null, dict: null };
   var refs = { chips: [], inputs: [], labels: [], nameInputs: [], rmBtns: [], cams: [], pres: [] };
 
@@ -534,7 +530,7 @@
       inp.addEventListener('change', function () {
         var f = inp.files && inp.files[0], p = ui.photoFor;
         inp.value = '';
-        if (f && p >= 0 && p < np()) readPhoto(p, f, 'default');
+        if (f && p >= 0 && p < np()) readPhoto(p, f);
       });
     });
     refs['photo-take'].addEventListener('click', function () {
@@ -793,7 +789,7 @@
     setMsg('Ronda ' + label(i) + ' borrada.');
   }
 
-  /* foto de las fichas: Claude lee cada ficha y la página suma los puntos */
+  /* foto de las fichas: cámara o archivo */
   function openPhoto(p) {
     ui.photoFor = p;
     refs['photo-h'].textContent = 'Fichas de ' + pname(p);
@@ -854,7 +850,7 @@
     if (!w || !h) return;                         // la imagen aún no llega
     toJpeg(v, w, h, function (blob) {
       closeCamera();
-      if (blob) readPhoto(p, blob, 'default'); else photoMsg(p, 'No se pudo tomar la foto. Intenta de nuevo.', true);
+      if (blob) readPhoto(p, blob); else photoMsg(p, 'No se pudo tomar la foto. Intenta de nuevo.', true);
     });
   }
   function toJpeg(src, w, h, cb) {
@@ -862,11 +858,6 @@
     c.width = Math.round(w * k); c.height = Math.round(h * k);
     c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
     c.toBlob(cb, 'image/jpeg', 0.9);
-  }
-  function lighter(file) {
-    return createImageBitmap(file).then(function (bm) {
-      return new Promise(function (res) { toJpeg(bm, bm.width, bm.height, function (b) { res(b || file); }); });
-    }).catch(function () { return file; });
   }
 
   /* llena el espacio de puntos de un jugador y lo marca por revisar; la ronda solo se anota con el botón */
@@ -1018,14 +1009,6 @@
   function readKey(k, maxAge) {
     try { var o = JSON.parse(localStorage.getItem(k) || 'null'); return o && Date.now() - o.t < maxAge ? o : null; } catch (e) { return null; }
   }
-  function getSample() {
-    if (!ui.sampleP) {
-      ui.sampleP = (window.claude && window.claude.use)
-        ? Promise.resolve(window.claude.use('sample')).catch(function () { return null; })
-        : Promise.resolve(null);
-    }
-    return ui.sampleP;
-  }
   function cancelPhoto() {
     var ph = ui.photo;
     if (ph.ctl) { try { ph.ctl.abort(); } catch (e) {} }
@@ -1049,92 +1032,15 @@
     a.appendChild(x);
     b.appendChild(a);
   }
-  function photoError(code) {
-    if (code === 'not_granted' || code === 'sampling_disabled' || code === 'not_declared' || code === 'capability_disabled' || code === 'capability_removed' || code === 'images_unavailable') {
-      return 'No se pudo usar Claude para leer la foto. Suma las fichas a mano.';
-    }
-    if (code === 'rate_limited') return 'Se llegó al límite de uso. Intenta más tarde o suma las fichas a mano.';
-    if (code === 'image_rejected') return 'Esa foto no se pudo leer. Prueba con otra.';
-    if (code === 'invalid_json' || code === 'empty_completion' || code === 'refused') return 'No se entendió la foto. Prueba con otra, más cerca y con buena luz.';
-    return 'Falló la lectura de la foto. Intenta de nuevo.';
-  }
-  function parseTiles(out) {
-    var tiles = [];
-    if (out && Array.isArray(out.fichas)) {
-      out.fichas.forEach(function (f) {
-        if (Array.isArray(f) && f.length === 2) {
-          var a = parseInt(f[0], 10), b = parseInt(f[1], 10);
-          if (a >= 0 && a <= 12 && b >= 0 && b <= 12) tiles.push([a, b]);
-        }
-      });
-    }
-    return tiles;
-  }
-  async function readPhoto(p, file, tier, before) {
+  /* la foto se cuenta en este dispositivo (js/fichas.js); el total queda en los puntos del jugador, sin anotar */
+  function readPhoto(p, file) {
     cancelPhoto();
-    var ctl = new AbortController();
-    ui.photo = { p: p, ctl: ctl, before: before };
-    var b = photoPanel(p);
-    b.appendChild(el('div', 'pr-h', 'Leyendo las fichas…'));
-    b.appendChild(el('div', 'pr-n', 'Puede tardar unos segundos. La foto solo se envía a Claude para contar y no se guarda.'));
-    var cancel = el('button', 'btn', 'Cancelar');
-    cancel.type = 'button';
-    cancel.addEventListener('click', cancelPhoto);
-    var a0 = el('div', 'pr-a');
-    a0.appendChild(cancel);
-    b.appendChild(a0);
-
-    var sample = await getSample();
-    if (ctl.signal.aborted) return;
-    if (!sample) { photoMsg(p, 'No se pueden leer fotos desde aquí. Suma las fichas a mano.', true); return; }
-    var lim = null;
-    try { lim = await sample.limits(); } catch (e) { lim = null; }
-    if (ctl.signal.aborted) return;
-    if (!lim || !lim.images) { photoMsg(p, 'Este dispositivo no puede enviar fotos a Claude. Suma las fichas a mano.', true); return; }
-    if (lim.images.maxInputBytes && file.size > lim.images.maxInputBytes) file = await lighter(file);
-    if (ctl.signal.aborted) return;
-    if (lim.images.maxInputBytes && file.size > lim.images.maxInputBytes) { photoMsg(p, 'La foto pesa demasiado. Toma otra más ligera.', true); return; }
-    if (file.type && lim.images.mediaTypes && lim.images.mediaTypes.length && lim.images.mediaTypes.indexOf(file.type) < 0) {
-      photoMsg(p, 'Ese tipo de foto no se puede leer. Usa JPG, PNG o WebP.', true);
-      return;
-    }
-    try {
-      var out = await sample.json(PHOTO_PROMPT, { images: [file], signal: ctl.signal, modelTier: tier });
-      if (ctl.signal.aborted) return;
-      var tiles = parseTiles(out);
-      if (!tiles.length) { photoMsg(p, 'No se vieron fichas boca arriba. Prueba con otra foto.', true); return; }
-      showPhotoResult(p, file, tiles, out && out.nota ? String(out.nota).slice(0, 200) : '');
-    } catch (e) {
-      if (ctl.signal.aborted) return;
-      photoMsg(p, photoError(e && e.code), true);
-    }
-  }
-  function showPhotoResult(p, file, tiles, nota) {
-    var total = 0;
-    tiles.forEach(function (t) { total += t[0] + t[1]; });
-    var b = photoPanel(p);
-    b.appendChild(el('div', 'pr-h', 'Se leyeron ' + tiles.length + (tiles.length === 1 ? ' ficha' : ' fichas')));
-    b.appendChild(el('div', 'pr-t', tiles.map(function (t) { return t[0] + '-' + t[1]; }).join('  ·  ')));
-    if (nota) b.appendChild(el('div', 'pr-n', nota));
-    b.appendChild(el('div', 'pr-tot', pts(total)));
-    b.appendChild(el('div', 'pr-n', 'Ya están en los puntos de ' + pname(p) + ', sin anotar. Compara con las fichas; si algo no cuadra, léela de nuevo o corrige el número a mano.'));
-    var before = ui.photo.before === undefined ? refs.inputs[p].value : ui.photo.before;
-    fillPts(p, String(Math.min(total, 999)));
-    reviewMsg();
-    var a = el('div', 'pr-a');
-    var use = el('button', 'btn primary', 'Está bien');
-    use.type = 'button';
-    use.addEventListener('click', cancelPhoto);
-    var again = el('button', 'btn', 'Leer de nuevo con más cuidado');
-    again.type = 'button';
-    again.addEventListener('click', function () { readPhoto(p, file, 'complex', before); });
-    var drop = el('button', 'btn', 'Quitar estos puntos');
-    drop.type = 'button';
-    drop.addEventListener('click', function () { fillPts(p, before); refs.inputs[p].classList.remove('chk'); cancelPhoto(); setMsg(''); });
-    a.appendChild(use);
-    a.appendChild(again);
-    a.appendChild(drop);
-    b.appendChild(a);
+    window.abrirConteo(file, 'Fichas de ' + pname(p)).then(function (total) {
+      if (refs.cams[p]) refs.cams[p].focus();
+      if (total === null || !refs.inputs[p]) return;
+      fillPts(p, String(Math.min(total, 999)));
+      reviewMsg();
+    });
   }
 
   /* juego nuevo, terminar partida: se guarda con su fecha en el historial y arranca otra con los mismos jugadores */

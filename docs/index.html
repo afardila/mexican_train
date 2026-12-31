@@ -56,7 +56,7 @@
         <button id="open-sheet" class="btn sm" type="button" aria-haspopup="dialog">Jugadores</button>
       </div>
     </div>
-    <p class="help">Escribe lo que suman las fichas de cada quien o díctalo con el micrófono<span class="h-foto">, o cuéntalo con la cámara</span>. Quien se pega deja 0. Nada se anota hasta que lo revises y toques el botón de anotar.</p>
+    <p class="help">Escribe lo que suman las fichas de cada quien o díctalo con el micrófono. Si alguien se quedó con muchas fichas, toca su cámara y se cuentan desde una foto. Quien se pega deja 0. Nada se anota hasta que lo revises y toques el botón de anotar.</p>
     <div id="dict" class="dict" hidden>
       <div id="dict-s" class="dict-s" role="status"></div>
       <div id="dict-v" class="lvl off" aria-hidden="true"></div>
@@ -186,6 +186,23 @@
   </form>
 </div>
 
+<div id="ct" class="ct" role="dialog" aria-modal="true" aria-labelledby="ct-h" hidden>
+  <div class="ct-top">
+    <h2 id="ct-h"></h2>
+    <button id="ct-menos" class="btn sm" type="button" aria-label="Alejar">−</button>
+    <button id="ct-mas" class="btn sm" type="button" aria-label="Acercar">+</button>
+  </div>
+  <div id="ct-marco" class="ct-marco"><div id="ct-hoja" class="ct-hoja"><canvas id="ct-tela" aria-label="Foto de las fichas con los puntos marcados"></canvas></div></div>
+  <div class="ct-pie">
+    <div id="ct-n" class="ct-n" role="status" aria-live="polite"></div>
+    <p id="ct-est" class="ct-est" role="status"></p>
+    <div class="ct-b">
+      <button id="ct-x" class="btn" type="button">Cancelar</button>
+      <button id="ct-usar" class="btn primary" type="button">Poner puntos</button>
+    </div>
+  </div>
+</div>
+
 <div id="new-sheet" class="sheet" hidden>
   <div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="new-h">
     <h2 id="new-h">Nuevo juego</h2>
@@ -214,6 +231,7 @@
 <script src="js/config.js"></script>
 <script src="js/conexion.js"></script>
 <script src="js/dictado.js"></script>
+<script src="js/fichas.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
