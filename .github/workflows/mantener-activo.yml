@@ -16,5 +16,5 @@ jobs:
       - run: |
           url=$(grep -oE "https://[a-z0-9]+\.supabase\.co" docs/js/config.js)
           llave=$(grep -oE "sb_publishable_[A-Za-z0-9_-]+" docs/js/config.js)
-          curl -fsS --retry 3 -H "apikey: $llave" "$url/rest/v1/documentos?select=ruta&limit=1" > /dev/null
+          curl -fsS --retry 3 -H "apikey: $llave" -H "content-type: application/json" -d '{"p_nombre":"mantener activo"}' "$url/rest/v1/rpc/entrar_sesion" > /dev/null
           echo "Activo"

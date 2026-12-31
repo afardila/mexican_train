@@ -1,34 +1,15 @@
-/* Conecta el marcador con Supabase: datos en vivo, permiso para anotar y dictado del navegador. */
-(function () {
+/* Conecta el marcador con la sesión abierta en Supabase: datos en vivo, permiso para anotar y dictado del navegador. */
+window.conectarSesion = function () {
   'use strict';
-  var KEY = 'trenmx.clave', clave = '';
-  try {
-    var m = /[#&]clave=([^&]+)/.exec(location.hash);
-    if (m) { localStorage.setItem(KEY, decodeURIComponent(m[1])); history.replaceState(null, '', location.pathname); }
-    clave = localStorage.getItem(KEY) || '';
-  } catch (e) { if (m) clave = decodeURIComponent(m[1]); }
+  var sb = window.TREN.sb, sesion = window.TREN.sesion;
 
-  addEventListener('hashchange', function () { if (/[#&]clave=/.test(location.hash)) location.reload(); });
-  /* config.js trae la dirección y la llave pública de Supabase; esa llave solo permite leer */
-  var sb = window.supabase.createClient(window.TREN.url, window.TREN.llave, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
-
-  var permiso = !clave ? Promise.resolve(false) : Promise.resolve(sb.rpc('puede_anotar', { p_clave: clave })).then(function (r) {
-    return r.error ? true : r.data === true;                // sin red: quien tiene clave sigue anotando y se sube al volver
+  var permiso = !sesion.permiso ? Promise.resolve(false) : Promise.resolve(sb.rpc('puede_anotar_sesion', { p_id: sesion.id, p_permiso: sesion.permiso })).then(function (r) {
+    if (r.data === false) window.olvidarPermiso();
+    return r.error ? true : r.data === true;                // sin red: quien tiene permiso sigue anotando y se sube al volver
   }, function () { return true; });
 
-  /* botón "Quiero anotar": revisa la clave y, si es correcta, la guarda y recarga */
-  window.entrarConClave = function (c) {
-    return Promise.resolve(sb.rpc('puede_anotar', { p_clave: c })).then(function (r) {
-      if (r.error) return 'red';
-      if (r.data !== true) return 'mala';
-      try { localStorage.setItem(KEY, c); } catch (e) { return 'guardar'; }
-      location.reload();
-      return 'ok';
-    }, function () { return 'red'; });
-  };
-
   /* ---- datos en vivo ---- */
-  var store = null, docSubs = {}, colSubs = {}, warnT = null, canal = null, vivo = false, fallo = false, pidiendo = false;
+  var store = null, docSubs = {}, colSubs = {}, warnT = null, canal = null, vivo = false, fallo = false, pidiendo = false, otra = false;
   function meta() { return { fromCache: false }; }
   function docSnap(p) { return { exists: !!store[p], data: function () { return store[p]; }, metadata: meta() }; }
   function colSnap(c) {
@@ -48,33 +29,32 @@
   function orden(o) { return JSON.stringify(Object.keys(o).sort().map(function (k) { return [k, o[k].json]; })); }
   /* trae todo; avisa a la página solo si algo cambió o si se venía de un fallo */
   function cargar() {
-    if (pidiendo) return;
-    pidiendo = true;
-    Promise.resolve(sb.from('documentos').select('ruta,data').retry(false)).catch(function (e) { return { error: e }; }).then(function (r) {
+    if (pidiendo) { otra = true; return; }                  // hubo otro cambio mientras llegaba este: se pide de nuevo al terminar
+    pidiendo = true; otra = false;
+    Promise.resolve(sb.rpc('leer_sesion', { p_id: sesion.id })).catch(function (e) { return { error: e }; }).then(function (r) {
       pidiendo = false;
       if (r.error) { fallo = true; online(false); return; }
-      var nuevo = {};
-      r.data.forEach(function (d) { nuevo[d.ruta] = d.data; });
+      if (!r.data) { window.TREN.perdida(); return; }
+      var nuevo = r.data.docs || {};
       var igual = store && !fallo && orden(nuevo) === orden(store);
       store = nuevo; fallo = false;
       online(true);
       if (!igual) { Object.keys(docSubs).forEach(emitDoc); Object.keys(colSubs).forEach(emitCol); }
+      if (otra) cargar();
     });
   }
+  var turno = 0;
   function escuchar() {
-    if (canal) sb.removeChannel(canal);
-    vivo = false;
-    var este = canal = sb.channel('partida-' + Date.now()).on('postgres_changes', { event: '*', schema: 'public', table: 'documentos' }, function (m) {
-      if (!store) return;
-      var fila = m.eventType === 'DELETE' ? m.old : m.new;
-      if (!fila || !fila.ruta || (m.eventType !== 'DELETE' && !fila.data)) return cargar();
-      if (m.eventType === 'DELETE') delete store[fila.ruta]; else store[fila.ruta] = fila.data;
-      online(true);
-      emitDoc(fila.ruta); emitCol(fila.ruta.split('/')[0]);
-    }).subscribe(function (estado) {
-      if (canal !== este) return;
-      vivo = estado === 'SUBSCRIBED';
-      cargar();                                             // al conectar, por si algo cambió; al caerse, para saber si hay red
+    var mio = ++turno, antes = canal;
+    canal = null; vivo = false;
+    Promise.resolve(antes ? sb.removeChannel(antes) : null).catch(function () {}).then(function () {
+      if (mio !== turno) return;
+      /* el aviso solo dice "algo cambió"; los datos siempre se piden a la base */
+      canal = sb.channel('sesion:' + sesion.id).on('broadcast', { event: 'cambio' }, cargar).subscribe(function (estado) {
+        if (mio !== turno) return;
+        vivo = estado === 'SUBSCRIBED';
+        cargar();                                           // al conectar, por si algo cambió; al caerse, para saber si hay red
+      });
     });
   }
   cargar();
@@ -90,7 +70,8 @@
   addEventListener('online', function () { cargar(); escuchar(); });
 
   function escribir(fn, args) {
-    args.p_clave = clave;
+    args.p_id = sesion.id;
+    args.p_permiso = sesion.permiso;
     return Promise.resolve(sb.rpc(fn, args)).then(function (r) {
       if (r.error || r.data !== 'ok') throw new Error(r.error ? r.error.message : r.data);
     }).catch(function (e) { fallo = true; setTimeout(cargar, 3000); throw e; });
@@ -103,8 +84,8 @@
   var db = {
     doc: function (p) {
       return {
-        set: function (d) { return escribir('anotar', { p_ruta: p, p_data: d }); },
-        delete: function () { return escribir('borrar', { p_ruta: p }); },
+        set: function (d) { return escribir('anotar_sesion', { p_ruta: p, p_data: d }); },
+        delete: function () { return escribir('borrar_de_sesion', { p_ruta: p }); },
         onSnapshot: function (f) { return sub(docSubs, p, f, docSnap); }
       };
     },
@@ -174,4 +155,4 @@
       return Promise.resolve(null);
     }
   };
-})();
+};

@@ -14,18 +14,20 @@ Funciona gratis con **Vercel** (la página) y **Supabase** (la partida en vivo).
 
 Está en **https://mexicantrain-docs.vercel.app/**. Vercel lee la carpeta `docs` de este repositorio y publica solo cada cambio que llega a `main`.
 
-## Mirar y anotar
+## Sesiones
 
-- **Para mirar:** abre el enlace. No hace falta cuenta ni clave.
-- **Para anotar:** toca **Quiero anotar** y escribe la clave, o abre el enlace terminado en `#clave=TU_CLAVE`.
+Cada mesa juega en su propia sesión, y puede haber muchas al mismo tiempo.
 
-La clave queda guardada en ese dispositivo. No la escribas en ningún archivo del repositorio.
+- **Nueva sesión:** pones un nombre y una clave. Quien la crea ya puede anotar.
+- **Unirse a una sesión:** con el nombre se mira en vivo; con el nombre y la clave también se anota.
+- **Compartir:** el enlace `…/#sesion=NOMBRE` abre la sesión directo, solo para mirar.
 
-Para cambiar la clave, ejecuta esto en el **SQL Editor** de Supabase y abre el enlace con la clave nueva:
+La clave se guarda cifrada y no se puede recuperar. Para cambiarla, ejecuta esto en el **SQL Editor** de Supabase:
 
 ```sql
-delete from privado.claves;
-insert into privado.claves values (encode(sha256(convert_to('CLAVE_NUEVA', 'UTF8')), 'hex'));
+update privado.sesiones set clave_hash = extensions.crypt('CLAVE_NUEVA', extensions.gen_salt('bf', 8)) where nombre = 'NOMBRE';
+-- opcional: obliga a todos a volver a escribir la clave
+delete from privado.permisos where sesion = (select id from privado.sesiones where nombre = 'NOMBRE');
 ```
 
 ## Estructura
@@ -36,11 +38,13 @@ docs/                       la página que publica Vercel
   icono.svg
   css/estilos.css
   js/config.js              dirección y llave pública de Supabase
+  js/sesion.js              pantalla inicial, crear sesión y unirse
   js/conexion.js            datos en vivo, permiso para anotar y dictado del navegador
   js/dictado.js             convierte lo dictado en puntos por jugador
   js/fichas.js              cuenta los puntos de las fichas en una foto
   js/ajuste.js              adapta el tamaño en celulares y tabletas
   js/app.js                 pantalla y reglas del marcador
+  js/inicio.js              arranque
   js/externo/supabase.js    librería oficial de Supabase (2.121.0, licencia MIT)
 supabase/esquema.sql        tablas, permisos y funciones de la base de datos
 test/                       pruebas del dictado y del conteo de fichas
@@ -49,9 +53,11 @@ test/                       pruebas del dictado y del conteo de fichas
 
 ## Cómo funciona
 
-Cualquiera puede leer la tabla `documentos`, pero nadie puede escribir en ella directamente. Para anotar, la página llama a la función `anotar`, que revisa la clave dentro de la base de datos. Cada cambio se envía al momento a las páginas abiertas. Si el canal en vivo falla, la página consulta cada 5 segundos. Si se cae la conexión, lo anotado queda en el dispositivo y se sube al volver.
+Las tablas están en un esquema privado; la página solo puede llamar a las funciones de `supabase/esquema.sql`. Al escribir la clave correcta, el dispositivo recibe un permiso que sirve únicamente para esa sesión. Tras 10 claves equivocadas, la sesión deja de aceptar claves durante 15 minutos.
 
-La llave `sb_publishable_…` de `config.js` es pública por diseño y solo permite leer.
+Con cada cambio se avisa al momento a quienes tienen abierta esa sesión, y sus páginas piden los datos nuevos. Si el canal en vivo falla, la página consulta cada 5 segundos. Si se cae la conexión, lo anotado queda en el dispositivo y se sube al volver.
+
+La llave `sb_publishable_…` de `config.js` es pública por diseño.
 
 ## Foto de fichas
 
@@ -67,6 +73,5 @@ npm test
 ## Montarlo en otra cuenta
 
 1. Crea un proyecto en Supabase y ejecuta `supabase/esquema.sql` en el **SQL Editor**.
-2. Registra tu clave con la última línea de ese archivo.
-3. Cambia la dirección y la llave en `docs/js/config.js`.
-4. Importa el repositorio en Vercel y elige `docs` como **Root Directory**.
+2. Cambia la dirección y la llave en `docs/js/config.js`.
+3. Importa el repositorio en Vercel y elige `docs` como **Root Directory**.

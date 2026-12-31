@@ -1,9 +1,10 @@
 /* Marcador: rondas, puntajes, podio, gráfica, historial, cámara y dictado. */
-(function () {
+window.iniciarMarcador = function () {
   'use strict';
 
   var ROUNDS = 13, MIN_P = 2, MAX_P = 10, NAME_MAX = 14, SERIES = 10;
-  var KEY = 'trenmx.partida.v1', KEY_H = 'trenmx.juegos.v1', KEY_T = 'trenmx.borrados.v1', KEY_D = 'trenmx.borrador.v1', KEY_F = 'trenmx.foto.v1';
+  var MESA = 'trenmx.' + window.TREN.sesion.id + '.';       // lo guardado en el dispositivo va separado por sesión
+  var KEY = MESA + 'partida', KEY_H = MESA + 'juegos', KEY_T = MESA + 'borrados', KEY_D = MESA + 'borrador', KEY_F = MESA + 'foto';
   var DEFAULT_NAMES = ['Jugador 1', 'Jugador 2', 'Jugador 3', 'Jugador 4', 'Jugador 5'];
   var CAM_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8h3l1.6-2h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4"/></svg>';
   var NOTA_VIVO = 'Estás viendo la partida en vivo. Se actualiza sola; solo quien la lleva puede anotar.';
@@ -707,14 +708,13 @@
   }
   function enterKey(e) {
     e.preventDefault();
-    var c = refs['key-in'].value.trim(), m = /clave=([^&\s]+)/.exec(c);      // también sirve pegar el enlace completo
-    if (m) c = decodeURIComponent(m[1]);
+    var c = refs['key-in'].value.trim();
     if (!c) { refs['key-msg'].textContent = 'Escribe la clave.'; return; }
     refs['key-ok'].disabled = true;
     refs['key-msg'].textContent = '';
     window.entrarConClave(c).then(function (r) {
       refs['key-ok'].disabled = false;
-      refs['key-msg'].textContent = r === 'mala' ? 'Esa clave no es correcta.' : r === 'red' ? 'No se pudo revisar. Mira tu conexión e intenta de nuevo.' : r === 'guardar' ? 'Este navegador no deja guardar la clave. Sal del modo privado.' : '';
+      refs['key-msg'].textContent = r;
     });
   }
   function openSheet() {
@@ -1464,4 +1464,4 @@
     initDb();
   }
   if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
-})();
+};

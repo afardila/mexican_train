@@ -19,7 +19,45 @@
 <script src="js/ajuste.js"></script>
 </head>
 <body>
-<main class="app">
+<main id="inicio" class="app ini" hidden>
+  <section class="table ini-t">
+    <svg class="ini-f" viewBox="0 0 200 100" aria-hidden="true"><rect x="1.5" y="1.5" width="197" height="97" rx="12"/><path d="M100 14v72"/><circle class="p" cx="100" cy="50" r="4"/><g><circle cx="26" cy="20" r="5.6"/><circle cx="50" cy="20" r="5.6"/><circle cx="74" cy="20" r="5.6"/><circle cx="26" cy="40" r="5.6"/><circle cx="50" cy="40" r="5.6"/><circle cx="74" cy="40" r="5.6"/><circle cx="26" cy="60" r="5.6"/><circle cx="50" cy="60" r="5.6"/><circle cx="74" cy="60" r="5.6"/><circle cx="26" cy="80" r="5.6"/><circle cx="50" cy="80" r="5.6"/><circle cx="74" cy="80" r="5.6"/><circle cx="126" cy="20" r="5.6"/><circle cx="150" cy="20" r="5.6"/><circle cx="174" cy="20" r="5.6"/><circle cx="126" cy="40" r="5.6"/><circle cx="150" cy="40" r="5.6"/><circle cx="174" cy="40" r="5.6"/><circle cx="126" cy="60" r="5.6"/><circle cx="150" cy="60" r="5.6"/><circle cx="174" cy="60" r="5.6"/><circle cx="126" cy="80" r="5.6"/><circle cx="150" cy="80" r="5.6"/><circle cx="174" cy="80" r="5.6"/></g></svg>
+    <h1>Tren mexicano</h1>
+    <p>Lleva los puntos y deja que todos sigan la partida en vivo.</p>
+  </section>
+  <div class="ini-b">
+    <button id="ini-nueva" class="btn primary" type="button" aria-haspopup="dialog">Nueva sesión</button>
+    <button id="ini-unirse" class="btn" type="button" aria-haspopup="dialog">Unirse a una sesión</button>
+  </div>
+  <p id="ini-msg" class="msg" role="status"></p>
+  <section id="ini-tus" class="block" aria-labelledby="ini-h" hidden>
+    <h2 id="ini-h">Tus sesiones</h2>
+    <div id="ini-rec" class="recs"></div>
+  </section>
+</main>
+
+<div id="nueva" class="sheet" hidden>
+  <form class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="nueva-h" autocomplete="off">
+    <h2 id="nueva-h">Nueva sesión</h2>
+    <div class="field"><label for="nueva-n">Nombre de la sesión</label><input id="nueva-n" name="nombre" type="text" maxlength="30" autocomplete="off" enterkeyhint="next"></div>
+    <div class="field"><label for="nueva-c">Clave para anotar</label><input id="nueva-c" name="clave" type="text" maxlength="40" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go"></div>
+    <p class="help">Con el nombre, cualquiera puede mirar. La clave dásela solo a quien vaya a anotar puntos, y guárdala: no se puede recuperar.</p>
+    <p class="msg bad" role="status"></p>
+    <div class="sheet-actions"><button class="btn primary" type="submit">Crear sesión</button><button class="btn cerrar" type="button">Cancelar</button></div>
+  </form>
+</div>
+<div id="unirse" class="sheet" hidden>
+  <form class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="unirse-h" autocomplete="off">
+    <h2 id="unirse-h">Unirse a una sesión</h2>
+    <div class="field"><label for="unirse-n">Nombre de la sesión</label><input id="unirse-n" name="nombre" type="text" maxlength="30" autocomplete="off" enterkeyhint="next"></div>
+    <div class="field"><label for="unirse-c">Clave, solo si vas a anotar</label><input id="unirse-c" name="clave" type="text" maxlength="40" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go"></div>
+    <p class="help">Sin clave entras a mirar la partida en vivo.</p>
+    <p class="msg bad" role="status"></p>
+    <div class="sheet-actions"><button class="btn primary" type="submit">Entrar</button><button class="btn cerrar" type="button">Cancelar</button></div>
+  </form>
+</div>
+
+<main id="marcador" class="app" hidden>
   <header class="top">
     <h1>Tren mexicano</h1>
     <div class="top-r">
@@ -27,6 +65,11 @@
       <button id="new-game" class="btn sm" type="button">Nuevo juego</button>
     </div>
   </header>
+  <div class="ses">
+    <span class="ses-i">Sesión <b id="ses-n"></b></span>
+    <button id="ses-comp" class="btn sm" type="button">Compartir</button>
+    <button id="ses-salir" class="btn sm" type="button">Salir</button>
+  </div>
   <p id="live-note" class="note" role="status" hidden></p>
   <button id="key-open" class="btn sm" type="button" aria-haspopup="dialog" hidden>Quiero anotar</button>
 
@@ -173,7 +216,7 @@
 <div id="key-sheet" class="sheet" hidden>
   <form id="key-form" class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="key-h">
     <h2 id="key-h">Entrar para anotar</h2>
-    <p class="help">Escribe la clave de quien lleva los puntos. Queda guardada en este dispositivo.</p>
+    <p class="help">Escribe la clave que puso quien creó la sesión. Este dispositivo queda con permiso para anotar.</p>
     <div class="field">
       <label for="key-in">Clave</label>
       <input id="key-in" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go">
@@ -229,9 +272,11 @@
 
 <script src="js/externo/supabase.js"></script>
 <script src="js/config.js"></script>
+<script src="js/sesion.js"></script>
 <script src="js/conexion.js"></script>
 <script src="js/dictado.js"></script>
 <script src="js/fichas.js"></script>
 <script src="js/app.js"></script>
+<script src="js/inicio.js"></script>
 </body>
 </html>

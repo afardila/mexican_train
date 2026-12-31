@@ -238,6 +238,24 @@ button { cursor: pointer; }
   background: transparent; color: var(--ink-2);
 }
 .cam svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.ini { align-content: start; }
+.ini-t { justify-items: center; text-align: center; padding: 34px 20px 28px; gap: 12px; }
+.ini-t h1 { font-size: 40px; font-weight: 800; line-height: 1.05; }
+.ini-t p { margin: 0; max-width: 30ch; color: var(--on-table-2); }
+.ini-f { width: min(210px, 62%); height: auto; margin-bottom: 8px; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .28)); }
+.ini-f rect { fill: var(--tile); stroke: var(--tile-edge); stroke-width: 2; }
+.ini-f path { stroke: var(--tile-edge); stroke-width: 2; }
+.ini-f circle { fill: var(--pip); }
+.ini-f .p { fill: var(--brass); }
+.ini-b { display: grid; gap: 10px; }
+.ini-b .btn { min-height: 56px; font-size: 18px; }
+.recs { display: grid; gap: 8px; }
+.rec { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 0 16px; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.rec b { min-width: 0; font-size: 17px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rec span { flex: none; font-size: 14px; color: var(--ink-2); }
+.ses { display: flex; align-items: center; gap: 8px; margin-top: -10px; }
+.ses-i { flex: 1; min-width: 0; font-size: 14px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ses-i b { font-size: 16px; font-weight: 600; color: var(--ink); }
 .btn:disabled { opacity: .45; cursor: default; }
 #fix-msg:empty { display: none; }
 .fxr { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
