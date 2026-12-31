@@ -1,5 +1,5 @@
 -- Marcador de tren mexicano con sesiones.
--- Las tablas viven en el esquema "privado", que la API no publica: todo pasa por las seis funciones públicas del final.
+-- Las tablas viven en el esquema "privado", que la API no publica: todo pasa por las siete funciones públicas del final.
 -- Mirar una sesión pide su nombre. Anotar pide además su clave, que se cambia por un permiso por dispositivo.
 
 create schema privado;
@@ -120,7 +120,26 @@ begin
   return 'ok';
 end $$;
 
+-- Borra la sesión con todas sus partidas. Siempre pide nombre y clave. Error: no_existe, clave o espera
+create function public.eliminar_sesion(p_nombre text, p_clave text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare s privado.sesiones;
+begin
+  select * into s from privado.sesiones where nombre_norm = privado.normalizar(p_nombre);
+  if s.id is null then return jsonb_build_object('error', 'no_existe'); end if;
+  if (select count(*) from privado.intentos where sesion = s.id and momento > now() - interval '15 minutes') >= 10 then
+    return jsonb_build_object('error', 'espera');
+  end if;
+  if char_length(coalesce(p_clave, '')) not between 4 and 40 or extensions.crypt(p_clave, s.clave_hash) <> s.clave_hash then
+    insert into privado.intentos (sesion) values (s.id);
+    return jsonb_build_object('error', 'clave');
+  end if;
+  delete from privado.sesiones where id = s.id;
+  perform realtime.send(jsonb_build_object('ruta', 'eliminada'), 'cambio', 'sesion:' || s.id, false);
+  return jsonb_build_object('ok', true);
+end $$;
+
 revoke all on all tables in schema privado from public, anon, authenticated;
 revoke all on all functions in schema privado from public;
-revoke all on function public.crear_sesion(text, text), public.entrar_sesion(text, text), public.leer_sesion(uuid), public.puede_anotar_sesion(uuid, text), public.anotar_sesion(uuid, text, text, jsonb), public.borrar_de_sesion(uuid, text, text) from public;
-grant execute on function public.crear_sesion(text, text), public.entrar_sesion(text, text), public.leer_sesion(uuid), public.puede_anotar_sesion(uuid, text), public.anotar_sesion(uuid, text, text, jsonb), public.borrar_de_sesion(uuid, text, text) to anon, authenticated;
+revoke all on function public.crear_sesion(text, text), public.entrar_sesion(text, text), public.leer_sesion(uuid), public.puede_anotar_sesion(uuid, text), public.anotar_sesion(uuid, text, text, jsonb), public.borrar_de_sesion(uuid, text, text), public.eliminar_sesion(text, text) from public;
+grant execute on function public.crear_sesion(text, text), public.entrar_sesion(text, text), public.leer_sesion(uuid), public.puede_anotar_sesion(uuid, text), public.anotar_sesion(uuid, text, text, jsonb), public.borrar_de_sesion(uuid, text, text), public.eliminar_sesion(text, text) to anon, authenticated;

@@ -3,7 +3,7 @@ window.iniciarMarcador = function () {
   'use strict';
 
   var ROUNDS = 13, MIN_P = 2, MAX_P = 10, NAME_MAX = 14, SERIES = 10;
-  var MESA = 'trenmx.' + window.TREN.sesion.id + '.';       // lo guardado en el dispositivo va separado por sesión
+  var MESA = 'trenmx.' + window.TREN.sesion.id + '.' + (window.TREN.sesion.serie ? window.TREN.sesion.serie + '.' : '');       // lo guardado en el dispositivo va separado por sesión
   var KEY = MESA + 'partida', KEY_H = MESA + 'juegos', KEY_T = MESA + 'borrados', KEY_D = MESA + 'borrador', KEY_F = MESA + 'foto';
   var DEFAULT_NAMES = ['Jugador 1', 'Jugador 2', 'Jugador 3', 'Jugador 4', 'Jugador 5'];
   var CAM_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8h3l1.6-2h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4"/></svg>';

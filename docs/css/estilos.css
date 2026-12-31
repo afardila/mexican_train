@@ -253,6 +253,11 @@ button { cursor: pointer; }
 .rec { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 0 16px; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
 .rec b { min-width: 0; font-size: 17px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rec span { flex: none; font-size: 14px; color: var(--ink-2); }
+.recr { display: grid; grid-template-columns: minmax(0, 1fr) 56px; gap: 8px; }
+.caneca { display: grid; place-items: center; min-height: 56px; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; color: var(--danger); }
+.caneca svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ro #ses-del { display: none; }
+#borrar .help b { color: var(--ink); }
 .ses { display: flex; align-items: center; gap: 8px; margin-top: -10px; }
 .ses-i { flex: 1; min-width: 0; font-size: 14px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ses-i b { font-size: 16px; font-weight: 600; color: var(--ink); }

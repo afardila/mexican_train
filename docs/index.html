@@ -57,6 +57,20 @@
   </form>
 </div>
 
+<div id="borrar" class="sheet" hidden>
+  <form id="borrar-f" class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="borrar-h" autocomplete="off">
+    <h2 id="borrar-h">Eliminar sesión</h2>
+    <p class="help">Vas a eliminar <b id="borrar-n"></b> para todos: la partida en curso, los jugadores y todas las partidas anteriores. No se puede deshacer.</p>
+    <div class="field"><label for="borrar-c">Clave de la sesión</label><input id="borrar-c" name="clave" type="text" maxlength="40" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done"></div>
+    <p id="borrar-m" class="msg bad" role="status"></p>
+    <div class="sheet-actions">
+      <button id="borrar-ok" class="btn solid-danger" type="submit">Eliminar para siempre</button>
+      <button id="borrar-q" class="btn" type="button">Solo quitarla de mi lista</button>
+      <button id="borrar-x" class="btn" type="button">Cancelar</button>
+    </div>
+  </form>
+</div>
+
 <main id="marcador" class="app" hidden>
   <header class="top">
     <h1>Tren mexicano</h1>
@@ -152,6 +166,7 @@
       <div id="chart-main"></div>
     </div>
     <button id="end" class="btn solid-danger" type="button">Terminar partida</button>
+    <button id="ses-del" class="btn danger" type="button" aria-haspopup="dialog">Eliminar sesión</button>
   </section>
 
   <section id="games" class="block" aria-labelledby="ga-h">
